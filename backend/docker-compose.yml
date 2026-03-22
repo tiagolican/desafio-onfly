@@ -1,0 +1,65 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: viagens-app
+    container_name: viagens-app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    networks:
+      - viagens-network
+    depends_on:
+      - mysql
+
+  nginx:
+    image: nginx:alpine
+    container_name: viagens-nginx
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - ./:/var/www/html
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    networks:
+      - viagens-network
+    depends_on:
+      - app
+
+  frontend:
+    build:
+      context: ../viagens_front
+    container_name: viagens-frontend
+    working_dir: /app
+    ports:
+      - "5173:5173"
+    volumes:
+      - ../viagens_front:/app
+    command: sh -c "npm install && npm run dev -- --host"
+    depends_on:
+      - app
+    networks:
+      - viagens-network
+
+  mysql:
+    image: mysql:8.0
+    container_name: viagens-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: db_viagens
+      MYSQL_ROOT_PASSWORD: lican100
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - viagens-network
+
+networks:
+  viagens-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
